@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { motion } from 'framer-motion';
 import { Map as MapIcon, Navigation, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,14 +18,6 @@ L.Icon.Default.mergeOptions({
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
-
-function MapUpdater({ center }: { center: [number, number] }) {
-  const map = useMap();
-  useEffect(() => {
-    map.setView(center, 13);
-  }, [center, map]);
-  return null;
-}
 
 export default function Services() {
   const [position, setPosition] = useState<[number, number]>([17.385, 78.4867]); // Hyderabad default
@@ -135,14 +127,15 @@ export default function Services() {
           </Card>
 
           <div className="grid lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
+          <div className="lg:col-span-2">
               <Card className="p-4 h-[600px] overflow-hidden">
                 <MapContainer
+                  key={`${position[0]}-${position[1]}`}
                   center={position}
                   zoom={13}
                   style={{ height: '100%', width: '100%', borderRadius: '0.5rem' }}
+                  scrollWheelZoom={true}
                 >
-                  <MapUpdater center={position} />
                   <TileLayer
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
