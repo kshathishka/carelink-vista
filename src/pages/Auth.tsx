@@ -9,18 +9,34 @@ import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/store/authStore';
 import { authAPI } from '@/api/endpoints';
 import { useToast } from '@/hooks/use-toast';
+import { authSchema } from '@/lib/validations';
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const navigate = useNavigate();
   const { setAuth } = useAuthStore();
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrors({});
+    
+    // Validate input
+    const validation = authSchema.safeParse({ email, password });
+    if (!validation.success) {
+      const fieldErrors: { email?: string; password?: string } = {};
+      validation.error.errors.forEach((err) => {
+        if (err.path[0] === 'email') fieldErrors.email = err.message;
+        if (err.path[0] === 'password') fieldErrors.password = err.message;
+      });
+      setErrors(fieldErrors);
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -29,18 +45,19 @@ export default function Auth() {
         : await authAPI.register(email, password);
 
       const { token, user } = response.data;
-      setAuth(token, user);
+      setAuth(token, { email: user.email });
 
       toast({
         title: isLogin ? 'Login Successful' : 'Account Created',
-        description: `Welcome ${user.role === 'admin' ? 'Administrator' : 'back'}!`,
+        description: 'Welcome!',
       });
 
-      navigate(user.role === 'admin' ? '/admin' : '/triage');
+      // Always navigate to triage after login - server handles role verification
+      navigate('/triage');
     } catch (error: any) {
       toast({
-        title: isLogin ? 'Login Failed' : 'Registration Failed',
-        description: error.response?.data?.message || 'Invalid credentials',
+        title: isLogin ? 'Authentication Failed' : 'Registration Failed',
+        description: 'Please check your credentials and try again.',
         variant: 'destructive',
       });
     } finally {
@@ -82,8 +99,12 @@ export default function Auth() {
                   onChange={(e) => setEmail(e.target.value)}
                   className="pl-10"
                   required
+                  maxLength={255}
                 />
               </div>
+              {errors.email && (
+                <p className="text-sm text-destructive">{errors.email}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -98,8 +119,13 @@ export default function Auth() {
                   onChange={(e) => setPassword(e.target.value)}
                   className="pl-10"
                   required
+                  minLength={8}
+                  maxLength={128}
                 />
               </div>
+              {errors.password && (
+                <p className="text-sm text-destructive">{errors.password}</p>
+              )}
             </div>
 
             <Button type="submit" className="w-full" size="lg" disabled={loading}>

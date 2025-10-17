@@ -7,18 +7,26 @@ import { Textarea } from '@/components/ui/textarea';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { triageAPI, type TriageResponse } from '@/api/endpoints';
 import { useToast } from '@/hooks/use-toast';
+import { triageSchema } from '@/lib/validations';
 
 export default function Triage() {
   const [symptoms, setSymptoms] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<TriageResponse | null>(null);
+  const [error, setError] = useState<string>('');
   const { toast } = useToast();
 
   const handleSubmit = async () => {
-    if (!symptoms.trim()) {
+    setError('');
+
+    // Validate input
+    const validation = triageSchema.safeParse({ symptoms });
+    if (!validation.success) {
+      const errorMsg = validation.error.errors[0]?.message || 'Invalid input';
+      setError(errorMsg);
       toast({
-        title: 'Symptoms Required',
-        description: 'Please describe your symptoms to continue.',
+        title: 'Validation Error',
+        description: errorMsg,
         variant: 'destructive',
       });
       return;
@@ -28,7 +36,7 @@ export default function Triage() {
     setResult(null);
 
     try {
-      const response = await triageAPI.analyze({ symptoms });
+      const response = await triageAPI.analyze({ symptoms: validation.data.symptoms });
       setResult(response.data);
       toast({
         title: 'Analysis Complete',
@@ -95,7 +103,16 @@ export default function Triage() {
                   rows={6}
                   className="resize-none"
                   disabled={loading}
+                  maxLength={5000}
                 />
+                <div className="flex justify-between items-center mt-1">
+                  <span className="text-xs text-muted-foreground">
+                    {symptoms.length}/5000 characters
+                  </span>
+                  {error && (
+                    <span className="text-xs text-destructive">{error}</span>
+                  )}
+                </div>
               </div>
 
               <Button
